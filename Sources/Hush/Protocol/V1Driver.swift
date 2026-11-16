@@ -264,9 +264,7 @@ final class V1Driver: HeadphoneDriver {
 
         case .autoPowerOff(let id):
             guard supports(Function.autoPowerOff) else { throw DriverError.unsupported("Automatic power off") }
-            // SYSTEM_SET_PARAM [F8, 04, ACTIVE_AND_SELECTIME_ID(01), active, selectTime]. The select-time byte is the
-            // timer id for timed options and 00 for "when taken off"/"don't turn off" (Gadgetbridge AutomaticPowerOff).
-            try await link.send([0xF8, 0x04, 0x01, id, id <= 0x03 ? id : 0x00])
+            try await link.send(Self.autoPowerOffPayload(id))
             try await readBack([0xF6, 0x04], expect: .init(.dataMdr, 0xF7, 0x04))
 
         case .autoPause(let on):
@@ -316,7 +314,13 @@ final class V1Driver: HeadphoneDriver {
 
     /// Sound Connect v30/c: slider 0 = NC (dual), 1 = wind (NC single), 2… = ambient level n-1 with NC off.
     /// The NC/ASM setting-type bytes echo the headset's own capability reply.
-    private func noisePayload(_ value: NoiseControl, capability: NoiseControlCapability, dragging: Bool) -> [UInt8] {
+    /// SYSTEM_SET_PARAM [F8, 04, ACTIVE_AND_SELECTIME_ID(01), active, selectTime]. The select-time byte is the
+    /// timer id for timed options and 00 for "when taken off"/"don't turn off" (Gadgetbridge AutomaticPowerOff).
+    static func autoPowerOffPayload(_ id: UInt8) -> [UInt8] {
+        [0xF8, 0x04, 0x01, id, id <= 0x03 ? id : 0x00]
+    }
+
+    func noisePayload(_ value: NoiseControl, capability: NoiseControlCapability, dragging: Bool) -> [UInt8] {
         let ncType = state.v1NcSettingType
         let asmType = state.v1AsmSettingType
         let asmID: UInt8 = value.focusOnVoice && capability.supportsVoiceFocus ? 0x01 : 0x00

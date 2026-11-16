@@ -42,6 +42,8 @@ plutil -replace CFBundleVersion -string "$(date +%Y%m%d%H%M)" "$APP/Contents/Inf
 cp LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/" 2>/dev/null || true
 
 # Identifier-based designated requirement keeps the Bluetooth (TCC) grant across ad-hoc rebuilds.
+# Trade-off (docs/adr/0004-ad-hoc-signing.md): any binary signed with this identifier inherits that grant. Fine for a
+# personal local build; before distributing, sign with a Developer ID and keep the default (certificate-pinned) DR.
 codesign --force --sign - --identifier "$BUNDLE_ID" \
   --requirements "=designated => identifier \"$BUNDLE_ID\"" "$APP"
 codesign --verify --strict "$APP"

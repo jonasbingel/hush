@@ -5,6 +5,19 @@ enum Theme {
     static let accent = Color(red: 0.53, green: 0.45, blue: 1.0)
 }
 
+extension View {
+    /// Interactive Liquid Glass; when selected, an accent fill sits inside the glass so the state reads at a glance
+    /// (a glass tint alone is too faint over the menu bar material).
+    func selectableGlass<S: Shape>(_ selected: Bool, in shape: S) -> some View {
+        background {
+            if selected {
+                shape.fill(Theme.accent.gradient).transition(.opacity)
+            }
+        }
+        .glassEffect(.regular.interactive(), in: shape)
+    }
+}
+
 /// Small uppercase caption above a group ("PRESETS").
 struct SectionLabel: View {
     let text: String

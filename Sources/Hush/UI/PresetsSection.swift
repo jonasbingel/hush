@@ -65,7 +65,7 @@ struct PresetsSection: View {
             .contentShape(.rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)
-        .glassEffect(active ? .regular.tint(Theme.accent).interactive() : .regular.interactive(), in: .rect(cornerRadius: 14))
+        .selectableGlass(active, in: RoundedRectangle(cornerRadius: 14))
         .disabled(store.applyingID != nil && !applying)
         .help(summary(of: preset))
         .accessibilityLabel("Preset \(preset.name)")

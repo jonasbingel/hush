@@ -200,7 +200,8 @@ struct NoiseSection: View {
                         .frame(width: 30, height: 22)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(base.focusOnVoice ? .regular.tint(Theme.accent).interactive() : .regular.interactive(), in: .capsule)
+                .foregroundStyle(base.focusOnVoice ? Color.white : Color.primary)
+                .selectableGlass(base.focusOnVoice, in: Capsule())
                 .help(base.focusOnVoice ? "Focus on Voice is on" : "Focus on Voice is off")
                 .accessibilityLabel("Focus on Voice")
                 .accessibilityValue(base.focusOnVoice ? "On" : "Off")
@@ -222,7 +223,7 @@ struct ModeButton: View {
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(selected ? Color.white : Color.primary)
                     .frame(width: 46, height: 46)
-                    .glassEffect(selected ? .regular.tint(Theme.accent).interactive() : .regular.interactive(), in: .circle)
+                    .selectableGlass(selected, in: Circle())
                     .glassEffectID(mode.id, in: namespace)
                 Text(mode == .noiseCancelling ? "Noise\nCanceling" : mode.shortTitle)
                     .font(.system(size: 10.5, weight: selected ? .semibold : .regular))
