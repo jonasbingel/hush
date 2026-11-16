@@ -81,6 +81,9 @@ struct EqualizerCurve: View {
     @State private var dragging: [Int]?
     @State private var activeBand: Int?
 
+    /// Keeps the knobs inside the frame; shared by the value→y mapping and its inverse.
+    private let inset: CGFloat = 7
+
     var body: some View {
         VStack(spacing: 4) {
             GeometryReader { geo in
@@ -160,7 +163,6 @@ struct EqualizerCurve: View {
     }
 
     private func yPosition(_ value: Int, height: CGFloat) -> CGFloat {
-        let inset: CGFloat = 7
         let span = CGFloat(range.upperBound - range.lowerBound)
         let fraction = CGFloat(value - range.lowerBound) / span
         return inset + (1 - fraction) * (height - 2 * inset)
@@ -171,7 +173,6 @@ struct EqualizerCurve: View {
     }
 
     private func value(at y: CGFloat, height: CGFloat) -> Int {
-        let inset: CGFloat = 7
         let fraction = 1 - (y - inset) / max(height - 2 * inset, 1)
         let raw = CGFloat(range.lowerBound) + fraction * CGFloat(range.upperBound - range.lowerBound)
         return min(max(Int(raw.rounded()), range.lowerBound), range.upperBound)

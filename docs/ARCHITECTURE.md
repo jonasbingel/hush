@@ -1,6 +1,6 @@
 # Architecture
 
-Hush is one process, about 5,900 lines of Swift, with no third-party dependencies. Five layers sit on top of each other, and each depends only on the layers below it:
+Hush is one process, about 5,800 lines of Swift, with no third-party dependencies. Five layers sit on top of each other, and each depends only on the layers below it:
 
 ```
  UI (SwiftUI MenuBarExtra, Liquid Glass)        PanelView · EqualizerEditor · PresetsSection · SettingsPage

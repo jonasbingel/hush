@@ -8,6 +8,7 @@
 | Automatic scene triggers (app focus, schedule, connect) and shortcuts | Three presets were asked for, without automation. |
 | Now Playing via private MediaRemote | Private API plus a bundled helper. Not needed to control the headset. |
 | Activity / traffic log UI | The `--probe` output covers diagnostics. |
+| Safe-listening level and wearing-status polling | Nothing displays them. They cost two extra round trips on every 60 s refresh. |
 | Update checker (network) | No network access at all. |
 | 18 localizations | English UI. Strings are short and easy to localize later. |
 | Head gestures, custom-button assignment, pairing mode, voice-guidance volume | Not exposed in the UI. The protocol code is kept, so adding a row is cheap. |

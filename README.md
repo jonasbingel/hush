@@ -62,6 +62,13 @@ open -n -W build/Hush.app --args --probe --exercise --exercise-extra --out …  
 
 Probe logs contain your headset's Bluetooth address and paired device names. Keep them out of git; `build/` is ignored.
 
+UI preview without the menu bar, or for a model you don't have (read-only, nothing is sent):
+
+```bash
+scripts/preview.sh build/shots/xm6.png --dark                                   # live headset, panel in a window
+scripts/preview.sh build/shots/v1.png --dark --replay "$PWD/Tests/Fixtures/wh1000xm3-fw452.txt"   # recorded V1 session
+```
+
 ## Project layout
 
 ```

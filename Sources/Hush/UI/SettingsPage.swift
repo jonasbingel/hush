@@ -105,21 +105,18 @@ struct SettingsPage: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 SectionLabel("Hush")
-                SettingRow(symbol: "arrow.right.circle", title: "Open at Login", detail: loginError) {
-                    Toggle("Open at Login", isOn: Binding(get: { openAtLogin }, set: { on in
-                        do {
-                            try LoginItem.set(on)
-                            loginError = nil
-                            if on, LoginItem.needsApproval {
-                                loginError = "Allow Hush in System Settings › Login Items."
-                                LoginItem.openSettings()
-                            }
-                        } catch {
-                            loginError = error.localizedDescription
+                ToggleRow(symbol: "arrow.right.circle", title: "Open at Login", detail: loginError, value: openAtLogin) { on in
+                    do {
+                        try LoginItem.set(on)
+                        loginError = nil
+                        if on, LoginItem.needsApproval {
+                            loginError = "Allow Hush in System Settings › Login Items."
+                            LoginItem.openSettings()
                         }
-                        openAtLogin = LoginItem.isEnabled
-                    }))
-                    .labelsHidden().toggleStyle(.switch).controlSize(.mini)
+                    } catch {
+                        loginError = error.localizedDescription
+                    }
+                    openAtLogin = LoginItem.isEnabled
                 }
             }
 

@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             controller.start()
         }
-        if CommandLine.arguments.contains("--preview-window") { showPreviewWindow() }
+        if args.contains("--preview-window") { showPreviewWindow() }
     }
 
     /// Development aid for screenshots and UI checks: the same panel in an ordinary window, because a menu bar
