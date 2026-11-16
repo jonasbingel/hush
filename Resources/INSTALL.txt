@@ -1,0 +1,62 @@
+Hush {{VERSION}}, a small menu bar app for Sony WH-1000XM6 and WH-1000XM4 headphones
+
+You need a Mac with Apple silicon (M1 or newer) and macOS 26 Tahoe or later.
+
+
+1. Install it
+
+   Drag Hush.app into your Applications folder. If an older version is there, replace it.
+
+
+2. Open it the first time
+
+   Hush isn't notarized by Apple, so macOS blocks it the first time:
+
+   - Double-click Hush. macOS says "Hush" Not Opened. Click Done, not Move to Trash.
+   - Open System Settings → Privacy & Security, scroll down to "Hush was blocked…",
+     click Open Anyway and confirm with your password or Touch ID.
+
+   After that it opens normally.
+
+   If you'd rather use Terminal, run this once instead, then open Hush:
+
+       xattr -dr com.apple.quarantine /Applications/Hush.app
+
+
+3. Allow Bluetooth access
+
+   Hush asks to use Bluetooth. Click Allow. It talks to the headphones directly, the same way
+   Sony's phone app does.
+
+   Your headphones have to be paired with this Mac first: System Settings → Bluetooth. Hush
+   picks them up as soon as they're connected.
+
+
+4. Use it
+
+   Hush lives in the menu bar as a headphones icon (an ear while Ambient Sound is on).
+   Click it for:
+   - Noise Canceling, Ambient Sound or Off, with the ambient level and Focus on Voice.
+   - Volume, the equalizer (open the curve with the arrow and drag the bands), listening
+     mode, DSEE and Speak-to-Chat. Only what your headphones support is shown.
+   - Three presets at the bottom. Click one to apply it. Right-click to save your current
+     settings into it, rename it or change its icon.
+
+   Settings (bottom left) holds the headphones' own settings, such as auto power off and
+   Pause When Taken Off, and Open at Login.
+
+   Can't see the icon? A menu bar manager (Bartender, Ice, Thaw…) or a crowded menu bar on a
+   MacBook with a notch may hide it. Move Hush out of the hidden section there.
+
+
+5. Updates
+
+   This version doesn't update itself. When you get a new copy, replace Hush.app in
+   Applications and open it; a running older Hush quits by itself. If Finder says the app is
+   in use, quit Hush first (click the icon › Quit). Your presets stay; macOS may ask for
+   Bluetooth access again.
+
+Hush never goes online, and nothing leaves your Mac. To remove it, quit Hush, move it to the
+Trash and, if you like, delete the folder ~/Library/Application Support/Hush (your presets).
+
+Hush is not affiliated with Sony.

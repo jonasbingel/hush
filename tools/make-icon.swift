@@ -1,4 +1,4 @@
-// Renders Resources/AppIcon.icns: a lavender squircle with the SF Symbol "headphones".
+// Renders Resources/AppIcon.icns: a deep blue (#00497E) squircle with the SF Symbol "headphones".
 // Run: swift tools/make-icon.swift   (needs iconutil; output is committed, so this only runs when the icon changes)
 import AppKit
 
@@ -18,8 +18,8 @@ func render(_ size: Int) -> Data {
     let inset = s * 100 / 1024
     let body = NSRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
     let path = NSBezierPath(roundedRect: body, xRadius: s * 185 / 1024, yRadius: s * 185 / 1024)
-    NSGradient(colors: [NSColor(red: 0.62, green: 0.55, blue: 1.0, alpha: 1),
-                        NSColor(red: 0.30, green: 0.22, blue: 0.78, alpha: 1)])!.draw(in: path, angle: -90)
+    NSGradient(colors: [NSColor(red: 0x1F / 255.0, green: 0x6F / 255.0, blue: 0xAE / 255.0, alpha: 1),
+                        NSColor(red: 0x00 / 255.0, green: 0x49 / 255.0, blue: 0x7E / 255.0, alpha: 1)])!.draw(in: path, angle: -90)
     // Soft top highlight for a glassy feel.
     NSGraphicsContext.current?.saveGraphicsState()
     path.addClip()

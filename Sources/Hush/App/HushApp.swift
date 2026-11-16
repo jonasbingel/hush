@@ -29,6 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let index = args.firstIndex(of: "--replay"), index + 1 < args.count {
             controller.startReplay(from: URL(fileURLWithPath: args[index + 1]), family: args.contains("--v2") ? .v2 : .v1)
         } else {
+            // Before connecting, so an older copy has closed its channel to the headset. Preview and replay runs
+            // share the bundle id and must not quit the real app.
+            if !args.contains("--preview-window") { SingleInstance.quitOthers() }
             controller.start()
         }
         if args.contains("--preview-window") { showPreviewWindow() }

@@ -38,6 +38,7 @@ MainActor.assumeIsolated {
     v2RegressionTests()
     presetTests()
     matcherTests()
+    appTests()
 }
 
 print("\n\(checks) checks, \(failures) failed")

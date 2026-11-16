@@ -8,7 +8,7 @@ The brief asks for a menu bar app with Liquid Glass that is more minimal than Op
 ## Decision
 - `LSUIElement` app (no Dock icon) with a single `MenuBarExtra` in `.window` style and a fixed 320 pt column. Settings is a second page inside the same panel, not a separate window.
 - Liquid Glass through SwiftUI's own APIs: `glassEffect(.regular.interactive())`, `GlassEffectContainer`, `.buttonStyle(.glass/.glassProminent)`. Selected states add an accent fill inside the glass (`selectableGlass`), because a glass tint alone is too faint over the menu bar material and turns grey while the panel is inactive.
-- One fixed accent color (lavender, `Theme.accent`), following the reference screenshot, rather than the system accent.
+- One fixed accent color (deep blue #00497E, `Theme.accent`, also used for the app icon) rather than the system accent.
 - Deployment target macOS 26.0, arm64 only.
 
 ## Consequences

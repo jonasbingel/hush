@@ -27,24 +27,69 @@ A small, native macOS menu bar app for the **Sony WH-1000XM6** and **WH-1000XM4*
 
 Every control appears only if the connected headset reports that it supports it. Every change is read back from the headset before the UI shows it as done. "✓ hardware-verified" means it passed write → read back → restore on a real WH-1000XM6 (firmware 3.1.5); see [docs/TESTING.md](docs/TESTING.md).
 
-## Requirements
+## Install
 
-- macOS 26 or later (Liquid Glass), Apple silicon
-- Command Line Tools or Xcode (Swift 6)
-- Headphones paired with the Mac in System Settings › Bluetooth
+Hush runs on Macs with Apple silicon (M1 or newer) and macOS 26 or later. The headphones have to be paired with the Mac in *System Settings › Bluetooth*. Each [release](https://github.com/jonasbingel/hush/releases) ships `Hush-<version>.zip`. It unpacks to a folder `Hush` with the ready-to-use `Hush.app` and `How to open Hush.txt`, a short install guide for people who don't read this README.
 
-## Build, run, install
+### On your own Mac (also after reinstalling macOS)
+
+Download the zip with the GitHub CLI and unpack it into `/Applications`:
+
+```bash
+gh release download v0.1 -R jonasbingel/hush -p 'Hush-*.zip' -D ~/Downloads
+```
+
+```bash
+pkill -x Hush; ditto -x -k ~/Downloads/Hush-0.1.zip ~/Downloads && ditto ~/Downloads/Hush/Hush.app /Applications/Hush.app
+```
+
+`pkill` first quits a running Hush: `ditto` overwrites the app in place, and opening that same path while the old copy still runs would only bring the old copy forward. Then open Hush from `/Applications`, allow Bluetooth access, and turn on *Settings › Open at Login*. Files that `gh` downloads aren't quarantined, so macOS opens the app without a Gatekeeper warning. If you download the zip in a browser instead, you get the same one-time "Not Opened" dialog as described for friends below.
+
+### Sending it to a friend
+
+1. Send them `Hush-0.1.zip`. The repository is private, so either send the file directly (AirDrop, mail, cloud drive) or add them as a collaborator.
+2. They double-click the zip and drag `Hush.app` into *Applications*. Safari usually unpacks the zip by itself (setting *Open "safe" files after downloading*), so they may find `Hush.app` in *Downloads* straight away.
+3. On first launch macOS says "“Hush” Not Opened … Apple could not verify…", because the app isn't notarized by Apple ([ADR 0010](docs/adr/0010-releases.md)). They click *Done* (not *Move to Trash*), then go to *System Settings › Privacy & Security*, scroll to "“Hush” was blocked…", click *Open Anyway* and confirm with their password or Touch ID. This is only needed once per downloaded version.
+
+   In Terminal this does the same:
+
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Hush.app
+   ```
+
+### Updating
+
+Drag the new `Hush.app` into `/Applications`, replace the old one, and open it. A running older Hush quits by itself when the new one starts ([ADR 0011](docs/adr/0011-single-instance.md)), so you never end up with two menu bar icons fighting over the headphones. If Finder says the app is in use, quit Hush first (menu bar icon › *Quit*). In Terminal, use the two commands above; they quit Hush first. Presets are kept. Because each release has a new ad-hoc signature, macOS asks for Bluetooth access again.
+
+**Can't see the icon?** Menu bar managers (Bartender, Ice, Thaw…) often put new items in their hidden section, and a notched MacBook display has little room. Move Hush out of the hidden section there.
+
+### Making a release
+
+1. Raise `CFBundleShortVersionString` in `Resources/Info.plist` (and the version in the commands above).
+2. Run `scripts/test.sh`, then `scripts/build.sh release`. This builds the app and packs it with the install guide (`Resources/INSTALL.txt`, with the version filled in) as `build/Hush-<version>.zip`, and prints its SHA-256.
+3. Commit, tag that commit and push both. `gh release create` would otherwise tag whatever GitHub's `main` is at that moment:
+
+```bash
+git tag v0.1 && git push origin main v0.1
+```
+
+4. Create the release from the tag. The notes have three parts: **New in <version>** (user-facing changes; the first release has **What it does** instead), **Install**, and the zip's SHA-256 (see earlier releases):
+
+```bash
+gh release create v0.1 build/Hush-0.1.zip --verify-tag --title "Hush 0.1" --notes-file notes.md
+```
+
+## Build and run from source
+
+You need the Command Line Tools (`xcode-select --install`) or Xcode, with Swift 6.
 
 ```bash
 scripts/build.sh                 # optimized build → build/Hush.app
 open build/Hush.app              # first launch asks for Bluetooth access
 scripts/test.sh                  # self-checks (no hardware needed)
-ditto build/Hush.app /Applications/Hush.app   # install (then enable Settings › Open at Login)
 ```
 
-The build uses `swiftc` directly rather than SwiftPM/Xcode. [ADR 0003](docs/adr/0003-build-with-swiftc.md) explains why.
-
-**Can't see the icon?** Menu bar managers (Bartender, Ice, Thaw…) often put new items in their hidden section. Move Hush out of it there.
+The build uses `swiftc` directly rather than SwiftPM/Xcode. [ADR 0003](docs/adr/0003-build-with-swiftc.md) explains why. Local builds keep the Bluetooth grant across rebuilds ([ADR 0004](docs/adr/0004-ad-hoc-signing.md)); release zips don't ([ADR 0010](docs/adr/0010-releases.md)).
 
 ## Using it
 
@@ -79,12 +124,34 @@ Sources/Hush/
   Device/     HeadphoneController: discovery, connect/reconnect, verified writes
   Presets/    Preset model + PresetStore (3 slots, JSON in ~/Library/Application Support/Hush)
   UI/         SwiftUI MenuBarExtra panel (Liquid Glass), EQ curve editor, settings page
-  App/        entry point, app delegate, --probe runner
-Tests/        self-check runner, recorded XM6 session fixture
+  App/        entry point, app delegate, single instance, --probe runner
+Resources/    Info.plist, app icon, INSTALL.txt (the guide in the release zip)
+scripts/      build.sh (also packs releases), test.sh, preview.sh
+Tests/        self-check runner, recorded XM6 and XM3 session fixtures
 docs/         ARCHITECTURE.md, TESTING.md, adr/
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the [architecture decision records](docs/adr/).
+
+## Uninstall
+
+1. Turn off *Settings › Open at Login*, then quit Hush.
+2. Move `Hush.app` to the Trash.
+3. Remove the presets and the remembered headset:
+
+```bash
+rm -rf ~/Library/Application\ Support/Hush
+```
+
+```bash
+defaults delete io.github.jonasbingel.Hush
+```
+
+4. Reset Bluetooth access:
+
+```bash
+tccutil reset BluetoothAlways io.github.jonasbingel.Hush
+```
 
 ## Credits
 

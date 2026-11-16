@@ -2,7 +2,7 @@ import SwiftUI
 
 enum Theme {
     /// Selected-state tint. Fixed (not the system accent) so glass stays colored even while the panel is inactive.
-    static let accent = Color(red: 0.53, green: 0.45, blue: 1.0)
+    static let accent = Color(red: 0x00 / 255, green: 0x49 / 255, blue: 0x7E / 255) // #00497E
 }
 
 extension View {

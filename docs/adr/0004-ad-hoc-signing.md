@@ -11,3 +11,5 @@ Sign ad hoc with `--requirements '=designated => identifier "io.github.jonasbing
 ## Consequences
 - The Bluetooth grant survives rebuilds.
 - **Security trade-off:** any binary signed with the same identifier inherits the grant. This is acceptable for a personally built, never distributed app, because local code running as the user already has easier routes to Bluetooth. **Before distributing builds,** sign with a Developer ID, keep the default certificate-pinned requirement, and notarize.
+
+*Amended by [0010](0010-releases.md):* release zips are signed with the default (cdhash) requirement; the identifier requirement is for local builds only.
