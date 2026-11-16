@@ -4,7 +4,7 @@ import SwiftUI
 /// The menu bar panel: one fixed-width column that swaps between the controls and the settings page.
 struct PanelView: View {
     @Environment(HeadphoneController.self) private var controller
-    @State private var showingSettings = false
+    @State private var showingSettings = CommandLine.arguments.contains("--settings") // --settings: dev preview aid
 
     var body: some View {
         ZStack(alignment: .bottom) {

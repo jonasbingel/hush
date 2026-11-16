@@ -319,7 +319,7 @@ struct GeneralSetting: Identifiable, Equatable, Sendable {
     var detail: String {
         switch key {
         // Only consequences the user must know before changing a setting.
-        case "MULTIPOINT_SETTING": "Changing this reconnects the headphones."
+        case "MULTIPOINT_SETTING": "Changing this reconnects."
         default: ""
         }
     }

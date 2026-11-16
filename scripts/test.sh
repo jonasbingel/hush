@@ -13,6 +13,6 @@ fi
 mkdir -p build
 swiftc -Onone -g -sdk "$SDK" -target arm64-apple-macos26.0 -swift-version 5 -module-name Hush \
   $(find Sources/Hush -name '*.swift' ! -path '*/App/Main.swift' | sort) Tests/*.swift \
-  -framework IOBluetooth -framework CoreBluetooth -framework CoreAudio -framework AppKit -framework SwiftUI \
+  -framework IOBluetooth -framework CoreBluetooth -framework AppKit -framework SwiftUI \
   -o build/HushTests
 build/HushTests
