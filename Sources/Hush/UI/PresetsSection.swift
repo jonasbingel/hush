@@ -32,7 +32,12 @@ struct PresetsSection: View {
         let active = preset.isActive(in: controller.state)
         let applying = store.applyingID == preset.id
         Button {
-            guard renaming == nil else { return }
+            if renaming != nil {
+                // Clicking any tile ends a rename (saving it); clicking the tile being renamed does nothing else.
+                let wasThis = renaming == preset.id
+                finishRename()
+                if wasThis { return }
+            }
             Task { await store.apply(preset.id, using: controller) }
         } label: {
             VStack(spacing: 5) {
@@ -51,6 +56,7 @@ struct PresetsSection: View {
                         .focused($nameFocused)
                         .onSubmit { finishRename() }
                         .onExitCommand { renaming = nil }
+                        .onChange(of: nameFocused) { _, focused in if !focused { finishRename() } }
                 } else {
                     Text(preset.name)
                         .font(.system(size: 11, weight: active ? .semibold : .medium))

@@ -39,7 +39,7 @@ cp build/Hush "$APP/Contents/MacOS/Hush"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$(date +%Y%m%d%H%M)" "$APP/Contents/Info.plist"
 [[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
-cp LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/" 2>/dev/null || true
+cp THIRD_PARTY_LICENSE-open-sound-connect.txt "$APP/Contents/Resources/"
 
 # Identifier-based designated requirement keeps the Bluetooth (TCC) grant across ad-hoc rebuilds.
 # Trade-off (docs/adr/0004-ad-hoc-signing.md): any binary signed with this identifier inherits that grant. Fine for a

@@ -334,41 +334,6 @@ struct GeneralSetting: Identifiable, Equatable, Sendable {
     }
 }
 
-enum ButtonFunction: UInt8, Sendable, Identifiable {
-    case ambientSoundControl = 0x00
-    case volumeControl = 0x10
-    case playbackControl = 0x20
-    case voiceRecognition = 0x30
-    case googleAssistant = 0x31
-    case amazonAlexa = 0x32
-    case tencentXiaowei = 0x33
-    case noFunction = 0xFF
-
-    var id: UInt8 { rawValue }
-    var title: String {
-        switch self {
-        case .ambientSoundControl: "Ambient Sound Control"
-        case .volumeControl: "Volume Control"
-        case .playbackControl: "Playback Control"
-        case .voiceRecognition: "Voice Assistant (device)"
-        case .googleAssistant: "Google Assistant"
-        case .amazonAlexa: "Amazon Alexa"
-        case .tencentXiaowei: "Tencent Xiaowei"
-        case .noFunction: "No Function"
-        }
-    }
-    var symbol: String {
-        switch self {
-        case .ambientSoundControl: "circle.lefthalf.filled"
-        case .volumeControl: "speaker.wave.2"
-        case .playbackControl: "playpause"
-        case .voiceRecognition: "mic"
-        case .googleAssistant, .amazonAlexa, .tencentXiaowei: "bubble.left.and.text.bubble.right"
-        case .noFunction: "nosign"
-        }
-    }
-}
-
 struct AssignableKey: Identifiable, Equatable, Sendable {
     let index: Int
     let key: UInt8
@@ -434,8 +399,4 @@ enum OptimizerPhase: Equatable, Sendable {
     case idle
     case running
     case finished
-}
-
-enum WearingState: Sendable {
-    case worn, notWorn, partially, unknown
 }

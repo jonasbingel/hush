@@ -33,6 +33,7 @@ func test(_ name: String, _ body: () throws -> Void) {
 MainActor.assumeIsolated {
     framingTests()
     v2FixtureTests()
+    v1FixtureTests()
     v1RegressionTests()
     v2RegressionTests()
     presetTests()

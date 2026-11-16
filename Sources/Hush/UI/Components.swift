@@ -131,6 +131,7 @@ struct ToastView: View {
             .padding(.vertical, 8)
             .glassEffect(.regular.tint(tint), in: .rect(cornerRadius: 12))
             .padding(10)
+            .allowsHitTesting(false) // never swallow clicks on the footer or presets underneath
             .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 

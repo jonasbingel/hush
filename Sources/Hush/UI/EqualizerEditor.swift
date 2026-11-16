@@ -13,9 +13,10 @@ struct EqualizerEditor: View {
     var body: some View {
         let values = draft ?? normalized(eq.bands)
         VStack(spacing: 8) {
+            // The curve keeps its own drag state; the draft is set only on commit, so the curve's
+            // "changed?" check compares against what the headset reported, not against itself.
             EqualizerCurve(values: values, range: cap.bandRange, labels: cap.bandLabels) { values in
                 draft = values
-            } onCommit: { values in
                 commit(bands: values, clearBass: eq.clearBass)
             }
             .frame(height: 112)
@@ -29,6 +30,7 @@ struct EqualizerEditor: View {
                         commit(bands: values, clearBass: Int(final))
                     }
                     .controlSize(.mini)
+                    .accessibilityLabel("Clear Bass")
                     Text(signed(Int(clearBass)))
                         .font(.system(size: 11, weight: .medium).monospacedDigit())
                         .foregroundStyle(.secondary)
@@ -74,7 +76,6 @@ struct EqualizerCurve: View {
     let values: [Int]
     let range: ClosedRange<Int>
     let labels: [String]
-    let onChange: ([Int]) -> Void
     let onCommit: ([Int]) -> Void
 
     @State private var dragging: [Int]?
@@ -117,10 +118,7 @@ struct EqualizerCurve: View {
                             var next = dragging ?? values
                             next[band] = value(at: gesture.location.y, height: geo.size.height)
                             activeBand = band
-                            if next != dragging {
-                                dragging = next
-                                onChange(next)
-                            }
+                            if next != dragging { dragging = next }
                         }
                         .onEnded { _ in
                             if let final = dragging, final != values { onCommit(final) }
@@ -139,9 +137,20 @@ struct EqualizerCurve: View {
                 }
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Equalizer curve")
-        .accessibilityValue(zip(labels, values).map { "\($0) hertz \($1)" }.joined(separator: ", "))
+        // VoiceOver / keyboard: one adjustable slider per band, committing like a drag does.
+        .accessibilityRepresentation {
+            VStack {
+                ForEach(values.indices, id: \.self) { index in
+                    Slider(value: Binding(get: { Double(values[index]) }, set: { newValue in
+                        var next = values
+                        next[index] = Int(newValue.rounded())
+                        if next != values { onCommit(next) }
+                    }), in: Double(range.lowerBound)...Double(range.upperBound), step: 1) {
+                        Text("Equalizer \(labels[index]) hertz")
+                    }
+                }
+            }
+        }
     }
 
     private func columnWidth(_ width: CGFloat) -> CGFloat { width / CGFloat(max(values.count, 1)) }

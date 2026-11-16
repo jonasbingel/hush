@@ -32,7 +32,6 @@ final class V2Driver: HeadphoneDriver {
         static let autoPause: UInt8 = 0xF1
         static let assignable: UInt8 = 0xF3
         static let assignableLimited: UInt8 = 0xFE
-        static let wearingDetector: UInt8 = 0xF6
         static let speakToChat: UInt8 = 0xFC
         static let headGesture: UInt8 = 0xFF
     }
@@ -43,8 +42,6 @@ final class V2Driver: HeadphoneDriver {
         static let pairingCoD: [UInt8] = [0x32, 0x33]
         static let voiceGuidance: [UInt8] = [0x40, 0x41, 0x42, 0x43, 0x44, 0x45]
         static let voiceGuidanceVolume: [UInt8] = [0x42, 0x43]
-        static let safeListening: [UInt8] = [0x50, 0x52, 0x51, 0x53]
-        static let wearingChecker: UInt8 = 0xF0
     }
 
     private var hasTable2 = false
@@ -55,7 +52,6 @@ final class V2Driver: HeadphoneDriver {
     private var ncInquiredType: UInt8?
     private var assignableType: UInt8?
     private var peripheralType: UInt8?
-    private var safeListeningType: UInt8?
 
     init(link: MDRLink, state: DeviceState) {
         self.link = link
@@ -96,7 +92,6 @@ final class V2Driver: HeadphoneDriver {
         caps.alerts = t1(T1.fixedMessage)
         caps.voiceGuidance = hasTable2 && t2Any(T2.voiceGuidance)
         caps.voiceGuidanceVolume = hasTable2 && t2Any(T2.voiceGuidanceVolume) ? -2...2 : nil
-        caps.wearingStatus = hasTable2 && (t2(T2.wearingChecker) || t1(T1.wearingDetector) || t1(T1.autoPause))
         if t1(T1.battery) || t1(T1.batteryThreshold) { caps.batteryKinds.insert(.single) }
         if t1(T1.leftRightBattery) || t1(T1.lrBatteryThreshold) { caps.batteryKinds.insert(.leftRight) }
         if t1(T1.cradleBattery) || t1(T1.cradleBatteryThreshold) { caps.batteryKinds.insert(.chargingCase) }
@@ -115,8 +110,6 @@ final class V2Driver: HeadphoneDriver {
             if t2Any(T2.pairingCoD) { peripheralType = 0x02 } else if t2(T2.pairingClassic) { peripheralType = 0x00 }
             caps.pairedDevices = peripheralType != nil
             caps.sourceSwitch = t2(T2.sourceSwitch)
-            safeListeningType = [(0x50, 0x00), (0x52, 0x02), (0x51, 0x01), (0x53, 0x03)].first { t2($0.0) }.map { UInt8($0.1) }
-            caps.soundPressure = safeListeningType != nil
         }
         if t1(T1.modeNcAsmAdaptive) {
             ncInquiredType = 0x19
@@ -224,12 +217,6 @@ final class V2Driver: HeadphoneDriver {
         if hasTable2 {
             if let peripheralType {
                 _ = try await ask([0x36, peripheralType], table: .dataMdrNo2, expect: .init(.dataMdrNo2, 0x37, peripheralType))
-            }
-            if let safeListeningType {
-                _ = try await ask([0x5A, safeListeningType], table: .dataMdrNo2, expect: .init(.dataMdrNo2, 0x5B, safeListeningType))
-            }
-            if state.capabilities.wearingStatus {
-                _ = try await ask([0xF2, 0x00], table: .dataMdrNo2, expect: .init(.dataMdrNo2, 0xF3, 0x00))
             }
         }
     }
@@ -686,18 +673,6 @@ final class V2Driver: HeadphoneDriver {
             let type = try r.u8()
             if type == 0x20 { state.voiceGuidanceVolume = Int(try r.i8()) }
             else if type <= 0x03 { state.voiceGuidance = try r.u8() == 0x00 }
-        case 0x5B, 0x59:
-            _ = try r.u8()
-            let level = Int(try r.u8())
-            state.soundPressure = level == 0xFF ? nil : level
-        case 0xF3, 0xF5:
-            guard try r.u8() == 0x00 else { break }
-            switch try r.u8() {
-            case 0x00: state.wearing = .worn
-            case 0x02, 0x03: state.wearing = .partially
-            case 0x04: state.wearing = .notWorn
-            default: state.wearing = .unknown
-            }
         default:
             break
         }

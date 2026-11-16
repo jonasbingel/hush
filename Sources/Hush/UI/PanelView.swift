@@ -163,6 +163,13 @@ struct NoiseSection: View {
                 }
             }
             .animation(.snappy, value: base.mode)
+            .onChange(of: base.mode) {
+                // The slider can vanish mid-drag (mode changed on the headset): drop the draft and pending frames.
+                if draftLevel != nil {
+                    draftLevel = nil
+                    controller.endNoiseDrag()
+                }
+            }
         }
     }
 

@@ -49,7 +49,8 @@ struct Preset: Codable, Identifiable, Equatable, Sendable {
         if let noise = state.noise {
             preset.noise = Noise(mode: noise.mode, ambientLevel: noise.ambientLevel, focusOnVoice: noise.focusOnVoice)
         }
-        if let eq = state.equalizer {
+        // An EQ the headset can't use right now (V2 Background Music) is not saved: it would fail on apply.
+        if let eq = state.equalizer, state.equalizerAvailable != false {
             let editable = EqualizerPreset(id: eq.presetID, name: "").isEditable
             preset.equalizer = Equalizer(presetID: eq.presetID, bands: editable ? eq.bands : nil,
                                          clearBass: editable ? eq.clearBass : nil)
@@ -93,7 +94,12 @@ struct Preset: Codable, Identifiable, Equatable, Sendable {
         if let upscaling, caps.upscalingName != nil { changes.append(.upscaling(upscaling)) }
         if let speakToChat, caps.speakToChat { changes.append(.speakToChat(speakToChat)) }
 
-        return changes.filter { $0.isReflected(in: state) != true }
+        // Bands target the preset that is active *after* the switch, so they are never skipped when switching.
+        let switchesPreset = equalizer.map { state.equalizer?.presetID != $0.presetID } ?? false
+        return changes.filter { change in
+            if case .equalizerBands = change, switchesPreset { return true }
+            return change.isReflected(in: state) != true
+        }
     }
 
     /// True when the headset already matches every field this preset sets (and it sets at least one).

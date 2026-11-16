@@ -62,8 +62,6 @@ final class HeadphoneController {
     private(set) var knownHeadphones: [KnownHeadphones] = []
     private(set) var traffic: [TrafficEntry] = []
     private(set) var verifications: [VerificationRecord] = []
-    private(set) var pendingLabels: Set<String> = []
-    private(set) var lastRefresh: Date?
     var toast: Toast?
 
     var selectedAddress: String? {
@@ -84,8 +82,6 @@ final class HeadphoneController {
     private var dragTask: Task<Void, Never>?
     private var latestDrag: NoiseControl?
 
-    /// Fired after a successful (re)connection; scenes use it for "when headphones connect" triggers.
-    var onConnected: (() -> Void)?
 
     /// Non-nil while showing a recorded session (developer replay, `--replay FILE`). Never live: Bluetooth is not
     /// started, the link has no transport, and every write is refused here and again at the link.
@@ -123,37 +119,35 @@ final class HeadphoneController {
         observeBluetoothStatus()
     }
 
-    /// Loads a `--probe` report recorded from real hardware and runs its received frames through the normal V1
-    /// parser. Read-only: nothing is persisted and nothing can be sent.
-    func startReplay(from url: URL) {
+    /// Development aid (`--replay FILE [--v2]`, with `--preview-window`): runs recorded frames — a `--probe` report or a
+    /// `Tests/Fixtures` file — through the normal parser so the UI can be checked for a model that isn't at hand.
+    /// Read-only: Bluetooth is not started, the link has no transport, and every write is refused.
+    func startReplay(from url: URL, family: ProtocolFamily) {
+        replaySource = url.lastPathComponent
         guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-            replaySource = url.lastPathComponent
             phase = .failed("Replay", message: "Cannot read \(url.path).")
             return
         }
-        replaySource = url.lastPathComponent
         let link = MDRLink(transport: nil)
         state.reset()
-        state.family = .v1
-        let driver = V1Driver(link: link, state: state)
+        state.family = family
+        let driver: HeadphoneDriver = family == .v1 ? V1Driver(link: link, state: state) : V2Driver(link: link, state: state)
         link.describe = { [weak driver] frame in driver?.describe(frame) ?? "" }
         link.onFrame = { [weak driver] frame in driver?.handle(frame) }
         link.onTraffic = { [weak self] entry in self?.appendTraffic(entry) }
         self.link = link
         self.driver = driver
-        let pattern = #/← (MDR2|MDR) s([01]) \[([0-9A-F ]+)\]/#
+        // Probe lines: "… ← MDR s0 [01 02 …]"; fixture lines: "MDR 01 02 …".
+        let pattern = #/^(?:.*← )?(MDR2|MDR)(?: s[01] \[| )([0-9A-F ]+)\]?$/#
         var count = 0
         for line in text.split(separator: "\n") {
-            guard let match = line.firstMatch(of: pattern) else { continue }
-            let payload = match.3.split(separator: " ").compactMap { UInt8($0, radix: 16) }
-            let frame = MDRFrame(type: match.1 == "MDR2" ? .dataMdrNo2 : .dataMdr, sequence: UInt8(match.2) ?? 0, payload: payload)
-            link.injectRecorded(frame)
+            guard let match = line.wholeMatch(of: pattern) else { continue }
+            let payload = match.2.split(separator: " ").compactMap { UInt8($0, radix: 16) }
+            link.injectRecorded(MDRFrame(type: match.1 == "MDR2" ? .dataMdrNo2 : .dataMdr, sequence: 0, payload: payload))
             count += 1
         }
-        let recorded = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        link.note("Replayed \(count) frames recorded \(recorded?.formatted() ?? "earlier") — read-only, not live")
-        lastRefresh = recorded
-        phase = count > 0 && state.modelName != nil ? .connected : .failed("Replay", message: "No recorded frames found in \(url.lastPathComponent).")
+        state.capabilitiesKnown = true
+        phase = count > 0 && state.modelName != nil ? .connected : .failed("Replay", message: "No recorded frames in \(url.lastPathComponent).")
     }
 
     private func observeBluetoothStatus() {
@@ -342,9 +336,7 @@ final class HeadphoneController {
             guard isCurrent(attempt) else { throw CancellationError() }
             phase = .connected
             reconnectAttempt = 0
-            lastRefresh = Date()
             startRefreshTimer()
-            onConnected?()
         } catch {
             // Close what this attempt opened; shared state only belongs to the current generation.
             ownedLink?.close()
@@ -385,7 +377,6 @@ final class HeadphoneController {
         driver = nil
         transport = nil
         oldLink?.close()
-        pendingLabels.removeAll()
     }
 
     private func linkClosed(_ error: Error) {
@@ -443,7 +434,6 @@ final class HeadphoneController {
         Task { @MainActor in
             do {
                 try await link.exclusive { try await driver.refreshStatus() }
-                if self.link === link { lastRefresh = Date() }
             } catch {
                 link.note("Refresh failed: \(error.localizedDescription)")
             }
@@ -465,8 +455,6 @@ final class HeadphoneController {
             return false
         }
         let label = change.label
-        pendingLabels.insert(label)
-        defer { pendingLabels.remove(label) }
         do {
             let result: (reflected: Bool?, adjustment: String?) = try await link.exclusive {
                 try await driver.apply(change)
@@ -520,9 +508,6 @@ final class HeadphoneController {
             if !quiet { showToast(.warning, "Connect your headphones to change settings.") }
             return (0, changes[0].label)
         }
-        let labels = Set(changes.map(\.label))
-        pendingLabels.formUnion(labels)
-        defer { pendingLabels.subtract(labels) }
         var confirmed = 0
         var current = changes[0]
         do {
@@ -575,8 +560,6 @@ final class HeadphoneController {
         dragNoise(value)
     }
 
-    func isPending(_ change: DeviceChange) -> Bool { pendingLabels.contains(change.label) }
-    var hasPendingWrites: Bool { !pendingLabels.isEmpty }
 
     func apply(_ change: DeviceChange) {
         Task { await perform(change) }

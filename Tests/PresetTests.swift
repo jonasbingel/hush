@@ -70,6 +70,24 @@ func presetTests() {
         equal(changes[4], .speakToChat(true))
     }
 
+    test("Switching EQ preset always writes the bands, even if the old preset had the same curve") {
+        let state = xm6State() // Custom 1 with curve B
+        var preset = Preset(id: 0, name: "Manual B", symbol: "x")
+        preset.equalizer = .init(presetID: 0xA0, bands: state.equalizer!.bands, clearBass: nil)
+        equal(preset.changes(for: state), [.equalizerPreset(0xA0), .equalizerBands(bands: state.equalizer!.bands, clearBass: nil)])
+        state.equalizer?.presetID = 0xA0 // already on Manual with curve B → nothing to send
+        equal(preset.changes(for: state), [])
+    }
+
+    test("EQ is not captured while the headset reports it unavailable (Background Music)") {
+        let state = xm6State()
+        state.listeningMode = .backgroundMusic(.middle)
+        state.equalizerAvailable = false
+        let preset = Preset.capture(from: state, id: 0, name: "BGM", symbol: "x")
+        equal(preset.equalizer, nil)
+        equal(preset.listeningMode, .backgroundMusic(.middle))
+    }
+
     test("Unsupported fields are skipped, not sent") {
         let state = xm6State()
         var preset = Preset(id: 0, name: "Windy", symbol: "wind")

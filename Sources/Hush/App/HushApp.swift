@@ -25,7 +25,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        controller.start()
+        let args = CommandLine.arguments
+        if let index = args.firstIndex(of: "--replay"), index + 1 < args.count {
+            controller.startReplay(from: URL(fileURLWithPath: args[index + 1]), family: args.contains("--v2") ? .v2 : .v1)
+        } else {
+            controller.start()
+        }
         if CommandLine.arguments.contains("--preview-window") { showPreviewWindow() }
     }
 
@@ -79,6 +84,8 @@ struct MenuBarIcon: View {
 @MainActor
 enum LoginItem {
     static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
+    static var needsApproval: Bool { SMAppService.mainApp.status == .requiresApproval }
+    static func openSettings() { SMAppService.openSystemSettingsLoginItems() }
 
     static func set(_ on: Bool) throws {
         if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }

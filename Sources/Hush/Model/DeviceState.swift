@@ -27,8 +27,6 @@ struct Capabilities: Equatable, Sendable {
     var playback = false
     var codecIndicator = false
     var batteryKinds: Set<BatteryKind> = []
-    var soundPressure = false
-    var wearingStatus = false
     var headGesture = false
     var ncOptimizer = false
     var powerOff = false
@@ -105,8 +103,6 @@ final class DeviceState {
     var pairedDevices: [PairedDevice]?
     var pairingMode: Bool?
     var nowPlaying = NowPlaying()
-    var soundPressure: Int?
-    var wearing: WearingState?
     var headGesture: Bool?
     var optimizer: OptimizerPhase = .idle
     var optimizerMeasuredPressure: Int?
@@ -122,8 +118,8 @@ final class DeviceState {
         battery = BatteryState(); codec = nil; noise = nil; equalizer = nil; equalizerAvailable = nil
         listeningMode = nil; upscaling = nil; connectionPriority = nil; speakToChat = nil; autoPowerOff = nil
         autoPause = nil; voiceGuidance = nil; voiceGuidanceVolume = nil; generalSettings = []; assignablePresets = nil
-        ncAmbButton = nil; pairedDevices = nil; pairingMode = nil; nowPlaying = NowPlaying(); soundPressure = nil
-        wearing = nil; headGesture = nil; optimizer = .idle; optimizerMeasuredPressure = nil; alert = nil
+        ncAmbButton = nil; pairedDevices = nil; pairingMode = nil; nowPlaying = NowPlaying()
+        headGesture = nil; optimizer = .idle; optimizerMeasuredPressure = nil; alert = nil
         v1NcSettingType = 0x02; v1AsmSettingType = 0x01
     }
 

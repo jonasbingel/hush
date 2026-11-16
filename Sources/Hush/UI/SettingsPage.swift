@@ -110,6 +110,10 @@ struct SettingsPage: View {
                         do {
                             try LoginItem.set(on)
                             loginError = nil
+                            if on, LoginItem.needsApproval {
+                                loginError = "Allow Hush in System Settings › Login Items."
+                                LoginItem.openSettings()
+                            }
                         } catch {
                             loginError = error.localizedDescription
                         }
