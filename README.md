@@ -36,18 +36,18 @@ Hush runs on Macs with Apple silicon (M1 or newer) and macOS 26 or later. The he
 Download the zip with the GitHub CLI and unpack it into `/Applications`:
 
 ```bash
-gh release download v0.1 -R jonasbingel/hush -p 'Hush-*.zip' -D ~/Downloads
+gh release download v0.1.1 -R jonasbingel/hush -p 'Hush-*.zip' -D ~/Downloads
 ```
 
 ```bash
-pkill -x Hush; ditto -x -k ~/Downloads/Hush-0.1.zip ~/Downloads && ditto ~/Downloads/Hush/Hush.app /Applications/Hush.app
+pkill -x Hush; ditto -x -k ~/Downloads/Hush-0.1.1.zip ~/Downloads && ditto ~/Downloads/Hush/Hush.app /Applications/Hush.app
 ```
 
 `pkill` first quits a running Hush: `ditto` overwrites the app in place, and opening that same path while the old copy still runs would only bring the old copy forward. Then open Hush from `/Applications`, allow Bluetooth access, and turn on *Settings › Open at Login*. Files that `gh` downloads aren't quarantined, so macOS opens the app without a Gatekeeper warning. If you download the zip in a browser instead, you get the same one-time "Not Opened" dialog as described for friends below.
 
 ### Sending it to a friend
 
-1. Send them `Hush-0.1.zip`. The repository is private, so either send the file directly (AirDrop, mail, cloud drive) or add them as a collaborator.
+1. Send them `Hush-0.1.1.zip`. The repository is private, so either send the file directly (AirDrop, mail, cloud drive) or add them as a collaborator.
 2. They double-click the zip and drag `Hush.app` into *Applications*. Safari usually unpacks the zip by itself (setting *Open "safe" files after downloading*), so they may find `Hush.app` in *Downloads* straight away.
 3. On first launch macOS says "“Hush” Not Opened … Apple could not verify…", because the app isn't notarized by Apple ([ADR 0010](docs/adr/0010-releases.md)). They click *Done* (not *Move to Trash*), then go to *System Settings › Privacy & Security*, scroll to "“Hush” was blocked…", click *Open Anyway* and confirm with their password or Touch ID. This is only needed once per downloaded version.
 
@@ -70,13 +70,13 @@ Drag the new `Hush.app` into `/Applications`, replace the old one, and open it. 
 3. Commit, tag that commit and push both. `gh release create` would otherwise tag whatever GitHub's `main` is at that moment:
 
 ```bash
-git tag v0.1 && git push origin main v0.1
+git tag v0.1.1 && git push origin main v0.1.1
 ```
 
 4. Create the release from the tag. The notes have three parts: **New in <version>** (user-facing changes; the first release has **What it does** instead), **Install**, and the zip's SHA-256 (see earlier releases):
 
 ```bash
-gh release create v0.1 build/Hush-0.1.zip --verify-tag --title "Hush 0.1" --notes-file notes.md
+gh release create v0.1.1 build/Hush-0.1.1.zip --verify-tag --title "Hush 0.1.1" --notes-file notes.md
 ```
 
 ## Build and run from source

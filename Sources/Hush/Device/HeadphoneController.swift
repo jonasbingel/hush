@@ -75,7 +75,7 @@ final class HeadphoneController {
     private var generation = 0
     private var refreshTimer: Timer?
     private var connectNotification: IOBluetoothUserNotification?
-    private var disconnectNotifications: [String: IOBluetoothUserNotification] = [:]
+    var disconnectNotifications: [String: any BluetoothRegistration] = [:] // internal for Tests/AppTests.swift
     private var userDisconnected = false
     private var reconnectAttempt = 0
     private var observerStarted = false
@@ -234,6 +234,7 @@ final class HeadphoneController {
         guard let address = device.addressString?.uppercased().replacingOccurrences(of: "-", with: ":") else { return }
         if address == selectedAddress {
             userDisconnected = false
+            reconnectAttempt = 0 // a fresh connection gets a fresh retry budget, even after an earlier one ran out
             autoConnectIfPossible()
         } else if !phase.isConnected && !phase.isBusy, knownHeadphones.contains(where: { $0.address == address && $0.publishesService }) {
             // Prefer whatever Sony headset just connected when nothing is active.
@@ -242,9 +243,9 @@ final class HeadphoneController {
         }
     }
 
-    fileprivate func basebandDisconnected(_ device: IOBluetoothDevice) {
-        let address = device.addressString?.uppercased().replacingOccurrences(of: "-", with: ":")
-        disconnectNotifications[address ?? ""] = nil
+    func basebandDisconnected(address: String?) {
+        // Unregister, don't just drop: a live registration keeps firing, and rescan() below adds a new one.
+        disconnectNotifications.removeValue(forKey: address ?? "")?.unregister()
         if address == selectedAddress, link != nil {
             dropConnection()
             phase = .waiting(selectedName)
@@ -672,6 +673,11 @@ final class HeadphoneController {
 
 /// Objective-C target for IOBluetooth notifications (they require an NSObject receiver).
 @MainActor
+/// A Bluetooth notification registration. IOBluetooth keeps firing it until `unregister()` is called; dropping the
+/// reference is not enough. A protocol so tests can count unregisters without touching Bluetooth.
+protocol BluetoothRegistration: AnyObject { func unregister() }
+extension IOBluetoothUserNotification: BluetoothRegistration {}
+
 final class BluetoothObserverBridge: NSObject {
     static let shared = BluetoothObserverBridge()
     weak var controller: HeadphoneController?
@@ -681,6 +687,7 @@ final class BluetoothObserverBridge: NSObject {
     }
 
     @objc nonisolated func deviceDisconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        onMainActor { [self] in controller?.basebandDisconnected(device) }
+        let address = device.addressString?.uppercased().replacingOccurrences(of: "-", with: ":")
+        onMainActor { [self] in controller?.basebandDisconnected(address: address) }
     }
 }
