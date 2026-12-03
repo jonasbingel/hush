@@ -66,18 +66,14 @@ Drag the new `Hush.app` into `/Applications`, replace the old one, and open it. 
 ### Making a release
 
 1. Raise `CFBundleShortVersionString` in `Resources/Info.plist` (and the version in the commands above).
-2. Run `scripts/test.sh`, then `scripts/build.sh release`. This builds the app and packs it with the install guide (`Resources/INSTALL.txt`, with the version filled in) as `build/Hush-<version>.zip`, and prints its SHA-256.
-3. Commit, tag that commit and push both. `gh release create` would otherwise tag whatever GitHub's `main` is at that moment:
+2. Commit, then write the notes to `build/notes.md` (git ignores `build/`). They have two parts: **New in <version>** (user-facing changes; the first release has **What it does** instead) and **Install** (see earlier releases).
+3. Publish:
 
 ```bash
-git tag v0.1.1 && git push origin main v0.1.1
+scripts/build.sh publish build/notes.md
 ```
 
-4. Create the release from the tag. The notes have three parts: **New in <version>** (user-facing changes; the first release has **What it does** instead), **Install**, and the zip's SHA-256 (see earlier releases):
-
-```bash
-gh release create v0.1.1 build/Hush-0.1.1.zip --verify-tag --title "Hush 0.1.1" --notes-file notes.md
-```
+This runs `scripts/test.sh`, pushes, builds `build/Hush-<version>.zip` (`scripts/build.sh release`: the app plus the install guide `Resources/INSTALL.txt` with the version filled in) and creates GitHub release `v<version>` on the pushed commit, with the zip's SHA-256 appended to the notes. Jonas's Mac installs new releases from there (`bin/update`), so a version isn't done until it's published.
 
 ## Build and run from source
 

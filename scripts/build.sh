@@ -3,16 +3,31 @@
 #   scripts/build.sh            optimized build for this Mac
 #   scripts/build.sh release    optimized build, packed with the install guide as build/Hush-<version>.zip
 #                               (one folder "Hush": Hush.app + "How to open Hush.txt"); see docs/adr/0010-releases.md
+#   scripts/build.sh publish build/notes.md
+#                               tests, push, release, then GitHub release v<version> with that zip and those notes
+#                               (the zip's SHA-256 is appended); bin/update on Jonas's Mac installs it from there
 #   CONFIG=debug scripts/build.sh
 set -euo pipefail
 ROOT=${0:A:h:h}
 MODE=${1:-}
+NOTES=${2:+${2:A}}   # absolute, since we cd below
 CONFIG=${CONFIG:-release}
 BUNDLE_ID=io.github.jonasbingel.Hush
 APP="$ROOT/build/Hush.app"
 cd "$ROOT"
 
-[[ -z "$MODE" || "$MODE" == release ]] || { echo "usage: scripts/build.sh [release]" >&2; exit 2; }
+if [[ "$MODE" == publish ]]; then
+  # Checked before building, so a bad call fails fast.
+  [[ -f "$NOTES" ]] || { echo "usage: scripts/build.sh publish build/notes.md" >&2; exit 2; }
+  [[ -z "$(git status --porcelain)" ]] || { echo "Commit first: the working tree has changes." >&2; exit 1; }
+  scripts/test.sh
+  git push origin HEAD
+  MODE=release
+else
+  NOTES=
+fi
+
+[[ -z "$MODE" || "$MODE" == release ]] || { echo "usage: scripts/build.sh [release | publish <notes.md>]" >&2; exit 2; }
 [[ "$MODE" == release && "$CONFIG" != release ]] && { echo "a release needs CONFIG=release" >&2; exit 2; }
 
 case "$CONFIG" in
@@ -75,5 +90,11 @@ if [[ "$MODE" == release ]]; then
   ditto -c -k --norsrc --noextattr --keepParent "$DIR" "$ZIP"
   rm -rf build/release
   echo "==> Packed $ZIP"
-  echo "    SHA-256: $(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
+  SHA=$(shasum -a 256 "$ZIP" | cut -d' ' -f1)
+  echo "    SHA-256: $SHA"
+fi
+
+if [[ -n "$NOTES" ]]; then
+  { cat "$NOTES"; printf '\nSHA-256: `%s`\n' "$SHA"; } > build/release-notes.md
+  gh release create "v$VERSION" "$ZIP" --title "Hush $VERSION" --notes-file build/release-notes.md --target "$(git rev-parse HEAD)"
 fi
