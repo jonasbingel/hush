@@ -32,3 +32,32 @@ func disconnectNotificationTests() {
         check(controller.disconnectNotifications[address] == nil, "and forgotten")
     }
 }
+
+@MainActor
+func reconnectTests() {
+    test("A channel closed while still connecting frees the connect slot, so Hush can reconnect") {
+        // Regression: the headphones closed the channel 57 ms after it opened. The stale connectTask was never
+        // cleared, every retry saw "already connecting" and Hush stayed disconnected until relaunched.
+        let controller = HeadphoneController()
+        controller.selectedAddress = nil // keeps the test away from IOBluetooth
+        controller.connectTask = Task { try? await Task.sleep(for: .seconds(60)) }
+        controller.linkClosed(TransportError.closedByRemote)
+        check(!controller.isConnecting, "the dead attempt must not block the next one")
+    }
+    test("Repeated closes back off and then stop, instead of retrying every second forever") {
+        let controller = HeadphoneController()
+        controller.selectedAddress = nil
+        controller.reconnectExpectedUntil = .distantFuture
+        controller.reconnectAttempt = 3
+        controller.linkClosed(TransportError.closedByRemote)
+        equal(controller.reconnectAttempt, 4, "a close during a retry uses up the retry budget")
+        controller.reconnectAttempt = HeadphoneController.reconnectDelays.count
+        controller.linkClosed(TransportError.closedByRemote)
+        equal(controller.phase, .waiting(controller.selectedName), "out of retries: stop, don't show Reconnecting forever")
+    }
+    test("The first retry waits until macOS has finished a disconnect") {
+        // Regression: after Disconnect in System Settings the Bluetooth link stayed up for up to 2.5 s. Hush retried
+        // after 1 s, saw it as connected and reopened its channel, which pulled the headphones straight back.
+        check(HeadphoneController.reconnectDelays[0] >= 4, "got \(HeadphoneController.reconnectDelays[0]) s")
+    }
+}

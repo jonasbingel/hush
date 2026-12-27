@@ -71,13 +71,13 @@ final class HeadphoneController {
     private var transport: RFCOMMTransport?
     private var link: MDRLink?
     private var driver: HeadphoneDriver?
-    private var connectTask: Task<Void, Never>?
+    var connectTask: Task<Void, Never>? // internal for Tests/AppTests.swift
     private var generation = 0
     private var refreshTimer: Timer?
     private var connectNotification: IOBluetoothUserNotification?
     var disconnectNotifications: [String: any BluetoothRegistration] = [:] // internal for Tests/AppTests.swift
     private var userDisconnected = false
-    private var reconnectAttempt = 0
+    var reconnectAttempt = 0 // internal for Tests/AppTests.swift
     private var observerStarted = false
     private var dragTask: Task<Void, Never>?
     private var latestDrag: NoiseControl?
@@ -95,7 +95,7 @@ final class HeadphoneController {
     private(set) var noiseIntent: NoiseControl?
     /// Set when the user accepts a headset prompt that makes it restart its Bluetooth link (multipoint,
     /// connection quality, button assignment): the following link drop is expected, not an error.
-    private var reconnectExpectedUntil: Date?
+    var reconnectExpectedUntil: Date? // internal for Tests/AppTests.swift
     private var reconnectExpected: Bool { (reconnectExpectedUntil.map { $0 > Date() }) ?? false }
     /// Set when the user declines a headset prompt: the unchanged read-back is a cancellation, not a failure.
     private var alertDeclinedAt: Date?
@@ -380,16 +380,20 @@ final class HeadphoneController {
         oldLink?.close()
     }
 
-    private func linkClosed(_ error: Error) {
+    func linkClosed(_ error: Error) { // internal for Tests/AppTests.swift
         let name = selectedName
         generation += 1
+        // The headset can close the channel while connect is still running. That attempt is dead: free its slot,
+        // or every later reconnect sees "already connecting" and gives up.
+        connectTask?.cancel()
+        connectTask = nil
         dropConnection()
         state.alert = nil
         if userDisconnected { return }
         let stillConnected = selectedAddress.flatMap { device(for: $0) }?.isConnected() ?? false
-        if stillConnected || reconnectExpected {
+        if (stillConnected || reconnectExpected) && reconnectAttempt < Self.reconnectDelays.count {
             // After an accepted multipoint/quality change the headset drops and comes back on its own.
-            reconnectAttempt = 0
+            // The retry budget is refilled only by a finished connect, so repeated early closes back off.
             scheduleReconnect(name: name)
         } else {
             phase = .waiting(name)
@@ -399,12 +403,16 @@ final class HeadphoneController {
         }
     }
 
+    /// The first retry must outlast a disconnect made in macOS: the link can stay up for 2.5 s after it, and
+    /// opening the channel in that time reconnects the headphones against the user's wish.
+    static let reconnectDelays = [4.0, 4.0, 8.0, 15.0, 30.0] // internal for Tests/AppTests.swift
+
     private func scheduleReconnect(name: String) {
-        guard !userDisconnected, reconnectAttempt < 6 else { return }
+        guard !userDisconnected, reconnectAttempt < Self.reconnectDelays.count else { return }
         reconnectAttempt += 1
         let attempt = reconnectAttempt
         let scheduledGeneration = generation
-        let delay = [1.0, 2.0, 4.0, 8.0, 15.0, 30.0][min(attempt - 1, 5)]
+        let delay = Self.reconnectDelays[attempt - 1]
         if case .failed = phase {} else { phase = .reconnecting(name, attempt: attempt) }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             MainActor.assumeIsolated {

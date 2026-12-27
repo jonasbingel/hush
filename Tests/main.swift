@@ -40,6 +40,7 @@ MainActor.assumeIsolated {
     matcherTests()
     appTests()
     disconnectNotificationTests()
+    reconnectTests()
 }
 
 print("\n\(checks) checks, \(failures) failed")
