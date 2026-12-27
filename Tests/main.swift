@@ -41,6 +41,7 @@ MainActor.assumeIsolated {
     appTests()
     disconnectNotificationTests()
     reconnectTests()
+    playPauseBackupTests()
 }
 
 print("\n\(checks) checks, \(failures) failed")

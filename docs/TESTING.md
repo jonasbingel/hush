@@ -6,7 +6,7 @@
 scripts/test.sh
 ```
 
-The suite covers framing vectors and escaping, frame reassembly, replay of a recorded WH-1000XM6 session (`Tests/Fixtures/wh1000xm6-fw315.txt`, redacted), V1/V2 regressions from the protocol cross-check, preset diffing, ordering, clamping and active detection, preset persistence and corrupt-file fallback, and volume-confirmation rules. To make sure it can fail, I broke one expectation and reverted one protocol fix; the runner reported both. 111 checks as of the last commit.
+The suite covers framing vectors and escaping, frame reassembly, replay of a recorded WH-1000XM6 session (`Tests/Fixtures/wh1000xm6-fw315.txt`, redacted), V1/V2 regressions from the protocol cross-check, preset diffing, ordering, clamping and active detection, preset persistence and corrupt-file fallback, volume-confirmation rules, reconnecting, and the play/pause backup. To make sure it can fail, I broke one expectation and reverted one protocol fix; the runner reported both. 144 checks as of 0.1.2.
 
 ## Code review
 

@@ -71,6 +71,7 @@ final class HeadphoneController {
     private var transport: RFCOMMTransport?
     private var link: MDRLink?
     private var driver: HeadphoneDriver?
+    private var playPauseBackup: PlayPauseBackup?
     var connectTask: Task<Void, Never>? // internal for Tests/AppTests.swift
     private var generation = 0
     private var refreshTimer: Timer?
@@ -314,7 +315,18 @@ final class HeadphoneController {
                 ? V1Driver(link: link, state: state)
                 : V2Driver(link: link, state: state)
             link.describe = { [weak driver] frame in driver?.describe(frame) ?? "" }
-            link.onFrame = { [weak driver] frame in driver?.handle(frame) }
+            let backup = PlayPauseBackup(
+                macIsSource: { [weak self] in self?.macIsPlaybackSource ?? false },
+                pausesWhenTakenOff: { [state] in state.autoPause == true },
+                macIsPlaying: MacPlayback.isPlaying,
+                setMacPlaying: { [weak self] playing in
+                    self?.appendNote("The headphones' play/pause link to the Mac is dead. Hush sent \(playing ? "play" : "pause").")
+                    MacPlayback.set(playing: playing)
+                })
+            link.onFrame = { [weak driver] frame in
+                driver?.handle(frame)
+                if frame.type == .dataMdr { backup.handle(frame.payload) }
+            }
             link.onTraffic = { [weak self, weak link] entry in
                 guard let self, let link, self.link === link else { return }
                 self.appendTraffic(entry)
@@ -326,6 +338,7 @@ final class HeadphoneController {
             self.transport = transport
             self.link = link
             self.driver = driver
+            playPauseBackup = backup
             traffic.removeAll()
             appendNote("Opened \(transport.family.rawValue) control channel \(transport.channelID) to \(name)")
             phase = .initializing(name)
@@ -376,6 +389,8 @@ final class HeadphoneController {
         let oldLink = link
         link = nil
         driver = nil
+        playPauseBackup?.stop()
+        playPauseBackup = nil
         transport = nil
         oldLink?.close()
     }
@@ -429,6 +444,16 @@ final class HeadphoneController {
                 self.reconnectAttempt = attempt
             }
         }
+    }
+
+    /// With a phone connected as well, taps can be meant for the phone. If the headphones name no source, assume so.
+    private var macIsPlaybackSource: Bool {
+        let connected = state.pairedDevices?.filter(\.connected) ?? []
+        guard connected.count > 1 else { return true }
+        let digits = { (address: String) in address.uppercased().filter(\.isHexDigit) }
+        guard let source = connected.first(where: \.isPlaybackSource),
+              let mac = IOBluetoothHostController.default()?.addressAsString() else { return false }
+        return digits(source.address) == digits(mac)
     }
 
     private func startRefreshTimer() {
