@@ -29,6 +29,7 @@ final class PlayPauseBackup {
 
     private let setupEnds: Date
     private var headphonesSayPlaying: Bool?
+    private var inCall = false
     private var pausedByTakeOff = false
     private var lastWearChange = Date.distantPast
     private var lastSent: (playing: Bool, at: Date)?
@@ -52,6 +53,9 @@ final class PlayPauseBackup {
         guard payload.count >= 4 else { return }
         switch (payload[0], payload[1], payload[2]) {
         case (0xA3, 0x01, _), (0xA5, 0x01, _):
+            let before = headphonesSayPlaying, wasInCall = inCall
+            // The last byte says whether the microphone is in use (a call or dictation). Polled answers can lag behind.
+            if payload[0] == 0xA5 { inCall = payload.count > 4 && payload[4] != 0x00 }
             switch PlaybackStatus(rawValue: payload[3]) {
             case .playing: headphonesSayPlaying = true
             case .paused: headphonesSayPlaying = false
@@ -59,7 +63,8 @@ final class PlayPauseBackup {
             }
             guard Date() >= setupEnds, Date().timeIntervalSince(lastWearChange) > timing.wearEcho else { return }
             if payload[0] == 0xA5 {
-                playStateChanged()
+                // Without a new play state it only announced a call or dictation. That is not a tap.
+                if headphonesSayPlaying != before, !inCall, !wasInCall { playStateChanged() }
             } else if task == nil, !linkIsDead { // 0xA3 only answers Hush's own query, so it is never a tap
                 compare()
             }

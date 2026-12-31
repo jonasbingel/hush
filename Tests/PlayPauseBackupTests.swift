@@ -76,6 +76,30 @@ func playPauseBackupTests() {
         idle.worn(false); idle.wait(); idle.worn(true); idle.wait()
         equal(idle.sent, [], "nothing playing")
     }
+    test("Dead link: starting and ending dictation or a call is not a tap") {
+        // Regression, 31 Dec 2026: the last byte says whether the microphone is in use. Hush took its change for a tap
+        // and restarted a paused video whenever dictation started or ended.
+        for playing in [false, true] {
+            let b = Bench(playing: playing)
+            b.polled(!playing); b.wait()
+            check(b.backup.linkIsDead)
+            let state: UInt8 = playing ? 0x02 : 0x01
+            b.backup.handle([0xA5, 0x01, 0x00, state, 0x01]); b.wait()
+            equal(b.sent, [], "dictation started, Mac playing: \(playing)")
+            b.backup.handle([0xA5, 0x01, 0x00, state, 0x00]); b.wait()
+            equal(b.sent, [], "dictation ended, Mac playing: \(playing)")
+            b.status(playing); b.wait()
+            equal(b.sent, [!playing], "a real tap afterwards still works")
+        }
+    }
+    test("A play state that changes together with or during a call is not a tap") {
+        let b = Bench(playing: true)
+        b.polled(false); b.wait()
+        b.backup.handle([0xA5, 0x01, 0x00, 0x01, 0x01]); b.wait()
+        b.backup.handle([0xA5, 0x01, 0x00, 0x02, 0x01]); b.wait()
+        b.backup.handle([0xA5, 0x01, 0x00, 0x01, 0x00]); b.wait()
+        equal(b.sent, [])
+    }
     test("Working link: taps, take-off and changes on the Mac are left alone") {
         let b = Bench(playing: true)
         b.linkWorks = true

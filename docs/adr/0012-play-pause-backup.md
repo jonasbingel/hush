@@ -8,7 +8,7 @@
 Hush can't prevent it (the play state goes from macOS to the headphones directly) and can't reset that link alone. But taps (`A5 01`) and wearing changes (`F5 10 01`) still arrive on Hush's own channel.
 
 ## Decision
-`PlayPauseBackup` compares the play state the headphones report with the Mac's. If they still disagree after 1.5 s, the link is dead, and Hush then plays or pauses the Mac on each tap and take-off. On a working link both agree and Hush does nothing. It waits 17 s after connecting, because the headphones deliver earlier taps themselves. With two devices connected it acts only if the headphones name this Mac as the source.
+`PlayPauseBackup` compares the play state the headphones report with the Mac's. If they still disagree after 1.5 s, the link is dead, and Hush then plays or pauses the Mac on each tap and take-off. On a working link both agree and Hush does nothing. It waits 17 s after connecting, because the headphones deliver earlier taps themselves. Only a changed play state counts as a tap: the same message also announces that the microphone was switched on or off (last byte), and 0.1.2 took that for a tap and restarted paused videos during dictation. With two devices connected it acts only if the headphones name this Mac as the source.
 
 macOS has no public way to read or set another app's play state, so this uses the private MediaRemote framework, which ADR 0009 had left out: `MRMediaRemoteSendCommand` to play or pause, and `MRNowPlayingRequest` through `/usr/bin/osascript`, because macOS answers that question only for Apple's own programs.
 
